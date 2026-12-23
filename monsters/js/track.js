@@ -1,7 +1,6 @@
 // Lays out what is ahead: gentle obstacles, coins, letters, new words and picture gates.
 import { question, endlessNext } from './quiz.js';
 const R = Math.random, pick = a => a[R() * a.length | 0], near = s => s === 0 ? pick([-1, 1]) : R() < .8 ? 0 : s;
-export const VQ = 9.5;
 export class Track {
   constructor(run) { this.run = run; this.o = []; this.it = []; this.q = []; this.m = []; this.d = 34; this.safe = 0; this.segs = 0; this.lastPow = 0; this.end = 0; this.recent = []; this.letters = 0; this.path = []; }
   ob(m, k, lane, d, x) { const o = { m, k, lane, d, len: k === 'T' ? 12 : k === 'R' ? 6 : 0, ...x }; this.o.push(o); return o; }
@@ -12,8 +11,8 @@ export class Track {
   next() { const r = this.run; this.action(this.segs++ ? r.secs : r.secs * .8);
     if (r.mode === 'stage' && !r.queue.length) { if (r.open > 0) return; this.end = this.d + 22; this.item('ring', 0, this.end, 2.6); return; }
     let s; if (r.mode === 'stage') s = r.queue.shift(); else { s = endlessNext(this.recent); this.recent.push(s.q.id); if (this.recent.length > 3) this.recent.shift(); }
-    r.open++; if (s.m) { const d = this.d + 24 * r.time; this.m.push({ it: s.m, a: this.d + 2, d }); this.coins(-1, d + 4, 3); this.coins(0, d + 4, 3); this.coins(1, d + 4, 3); this.d = d + 13; }
-    const q = question(s.q, { fun: s.fun, help: s.help, pool: r.pool }); q.again = s.again; q.d0 = this.d + 2; q.d = q.d0 + q.time * r.time * VQ; this.q.push(q); this.d = q.d + VQ * 1.4; this.safe = q.ok - 1; }
+    r.open++; if (s.m) { const d = this.d + 2.5 * r.askAt(this.d) * r.time; this.m.push({ it: s.m, a: this.d + 2, d }); this.coins(-1, d + 4, 3); this.coins(0, d + 4, 3); this.coins(1, d + 4, 3); this.d = d + 13; }
+    const q = question(s.q, { fun: s.fun, help: s.help, pool: r.pool }); q.again = s.again; q.d0 = this.d + 2; q.v = r.askAt(q.d0); q.d = q.d0 + q.time * r.time * q.v; this.q.push(q); this.d = q.d + q.v * 1.6; this.safe = q.ok - 1; }
   /** a stretch of running. One lane is always free, and lane changes always have room */
   action(secs) { const r = this.run, v = r.speedAt(this.d), D = r.hard, start = this.d, end = start + v * secs, tr = Math.max(9, v * .95), can = r.can;
     let powAt = r.dist(start) - this.lastPow > 200 && this.segs > 1 ? start + (end - start) * (.15 + R() * .4) : 1e9;
