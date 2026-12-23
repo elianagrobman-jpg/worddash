@@ -1,0 +1,5 @@
+Word Dash: מרוץ המילים
+Characters, worlds, music, sound effects and texts: original, made for this game.
+three.js r180: MIT licence (lib/three-LICENSE.txt)
+Fredoka font: SIL Open Font License (fonts/Fredoka-OFL.txt)
+Speech: synthetic voices made with Kokoro-82M (Apache 2.0)

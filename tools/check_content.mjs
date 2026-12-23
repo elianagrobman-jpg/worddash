@@ -1,0 +1,4 @@
+import {STAGES,ITEMS} from '../js/content.js';
+let bad=0;const seen={};for(const s of STAGES){ if(s.w.length!==(s.boss?0:8))console.log('words',s.id,s.w.length); }
+for(const i of Object.values(ITEMS)){ const e=m=>{bad++;console.log(i.id,m,i.full)}; if(!i.full||/undefined/.test(JSON.stringify(i)))e('missing'); if(i.k==='w'){ if(!/\*.+\*/.test(i.s))e('no star'); if(seen[i.en])e('dup '+seen[i.en]);seen[i.en]=i.id; if(!i.sh)e('no he')} if(i.k==='g'&&(i.no.length!==2||new Set([i.ok,...i.no]).size!==3||!i.tip))e('opts'); if(i.k==='b'&&(i.c.length!==4||!i.he||new Set(i.c).size!==4))e('chunks'); if(/[\u2013\u2014]/.test(JSON.stringify(i)))e('dash'); }
+const v=Object.values(ITEMS);console.log(STAGES.length,'stages',v.filter(x=>x.k=='w').length,'words',v.filter(x=>x.k=='g').length,'grammar',v.filter(x=>x.k=='b').length,'build; problems',bad, 'multi-star', v.filter(x=>x.k=='g'&&x.s.split('*').length>3).map(x=>x.id).join());
