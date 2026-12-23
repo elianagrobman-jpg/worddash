@@ -1,0 +1,42 @@
+// Start up, picture quality, input and the frame loop.
+import { T, U, Post, loadPack } from '../../js/gfx.js';
+import { World, getPack } from '../../js/world.js';
+import './themes.js';
+import { Game } from './game.js';
+import { UI } from './ui.js';
+import { WORLDS, STAGES } from './content.js';
+import { S, load, save, reached } from './save.js';
+import * as A from './audio.js';
+const $ = s => document.querySelector(s), cv = $('#c'), Q = new URLSearchParams(location.search), wait = ms => new Promise(r => setTimeout(r, ms));
+let r, scene, cam, post, world, game, ui, tier = 2, paused = false, last = 0, acc = [], hold = 0;
+const TIER = [{ px: 1, dist: 125, sh: 0, fur: 5, post: 0 }, { px: 1.35, dist: 150, sh: 1024, fur: 8, post: 1 }, { px: 1.75, dist: 190, sh: 1536, fur: 12, post: 1 }, { px: 2, dist: 200, sh: 2048, fur: 16, post: 1 }];
+function setTier(n) { tier = n; const t = TIER[n]; post.on = !!t.post; world.shadowSize(t.sh || 512); world.sun.castShadow = t.sh > 0; r.shadowMap.enabled = t.sh > 0; world.dist = t.dist; if (world.th) world.setDist(t.dist); game.mon.detail(Math.ceil(t.fur * .65)); game.hero.detail && game.hero.detail(t.fur); game.sparks.lite = n < 1; size(); scene.traverse(o => { if (o.material) o.material.needsUpdate = true; }); }
+function size() { const w = innerWidth, h = innerHeight, px = Math.min(devicePixelRatio || 1, TIER[tier].px); r.setPixelRatio(px); r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); const s = r.getDrawingBufferSize(new T.Vector2()); post.size(s.x, s.y); U.uRes.value = s.y; game.sparks.m.material.uniforms.sc.value = s.y / 1.25; }
+const cover = $('#load'), HB = { candy: 'gloop', jungle: 'blink', toys: 'drip', haunt: 'creaky', space: 'king' };
+const app = {
+  prepare(id) { getPack(id).catch(() => { }); },
+  async enter(id) { if (world.id === id) return true; $('.lbar i').style.width = '30%'; $('#lmsg').textContent = WORLDS.find(w => w.id === id).he + '...'; cover.classList.remove('off'); await wait(60); try { await world.use(id); return true; } catch { ui.toast('הָעוֹלָם לֹא נִטְעַן. בִּדְקוּ אֶת הַחִבּוּר וְנַסּוּ שׁוּב', 'no'); cover.classList.add('off'); return false; } },
+  async play(o) { const id = o.mode === 'stage' ? WORLDS[o.stage.world].id : world.id, need = world.id !== id; if (!await this.enter(id)) { ui.home(); return; } if (o.mode === 'endless') WORLDS.forEach(w => A.loadVoices(w.id)); else A.loadVoices(id); A.loadVoices('lines'); game.start(o); game.snap = 1; if (need) { draw(0); cover.classList.add('off'); last = performance.now(); } },
+  toHome(shop) { const h = game; if (h.state !== 'home') { h.reset(); h.state = 'home'; h.pd = Math.ceil(h.pd / 10) * 10; h.tr = null; world.dirty = true; h.bossB.visible = false; h.snap = 1; h.flash[3] = 0; } h.hero.g.visible = true; A.music(S.runs ? world.id : 'candy'); h.hero.set(S.hero); h.hero.dress(S.hat); h.hero.play(shop ? 'idle' : 'wave'); clearTimeout(this.w); this.w = setTimeout(() => h.state === 'home' && h.hero.st === 'wave' && h.hero.play('dance'), 2600); h.homeCam = shop ? { x: 0, y: 1.1, d: 5.9, ly: .35, a: .12 } : { x: 0, y: 1.25, d: 7, ly: 1.05, a: .22 }; const m = h.mon, id = HB[world.id] === S.hero ? 'fluffy' : HB[world.id]; m.g.visible = !shop; m.set(id); m.play('wave'); m.g.position.set(-1.5, 0, h.sz() + 1.7); m.g.rotation.y = .1; m.g.scale.setScalar(.6); },
+  showHero(id) { game.hero.set(id); game.hero.play('dance'); }, showHat(h) { game.hero.dress(h); game.hero.play('dance'); }, hide(x) { game.hero.g.visible = !x; },
+  cheer() { game.hero.play('win'); setTimeout(() => game.state === 'home' && game.hero.play('dance'), 1800); game.sparks.burst(0, 1.4, game.sz(), 50, ['#ffd23a', '#ff5fa8', '#4ad7ff', '#fff'], { kind: 2, sp: 5, up: 3, life: 1.4, drag: 1 }); },
+  pause(p) { paused = p; A.pauseAll(p); last = performance.now(); }, quality() { const q = S.set.q; if (q === 'hi') setTier(3); else if (q === 'lo') setTier(0); else setTier(guess()); acc = []; }
+};
+function guess() { const m = navigator.deviceMemory || 4, c = navigator.hardwareConcurrency || 4, small = Math.min(screen.width, screen.height) < 820; return small ? (c >= 6 && m >= 4 ? 2 : 1) : c >= 8 ? 3 : 2; }
+function draw(dt) { game.update(dt); post.render(scene, cam); }
+function frame(now) { requestAnimationFrame(frame); let dt = Math.min(.1, Math.max(0, (now - last) / 1000)); last = now; if (paused || document.hidden) return; draw(dt); if (S.set.q === 'auto' && !Q.has('t') && dt > 0) { acc.push(dt); if (acc.length >= 100) { const s = [...acc].sort((a, b) => a - b)[60]; acc = []; if (s > .0215 && tier > 0 && ++hold > 1) { hold = 0; setTier(tier - 1); } else if (s <= .0215) hold = 0; } } }
+function input() { let x, y, t, id = null, used; const go = k => game.act(k); cv.addEventListener('pointerdown', e => { A.init(); id = e.pointerId; x = e.clientX; y = e.clientY; used = 0; t = e.timeStamp; });
+  addEventListener('pointermove', e => { if (e.pointerId !== id) return; const dx = e.clientX - x, dy = e.clientY - y, m = Math.max(18, Math.min(innerWidth, 500) * .055); if (Math.abs(dx) < m && Math.abs(dy) < m) return; const k = Math.abs(dx) > Math.abs(dy) ? dx > 0 ? 'right' : 'left' : dy > 0 ? 'down' : 'up'; if (used !== k) { go(k); used = k; } x = e.clientX; y = e.clientY; });
+  const end = e => { if (e.pointerId !== id) return; id = null; if (e.type === 'pointerup' && !used && e.timeStamp - t < 350) { const f = e.clientX / innerWidth; go(f < .36 ? 'left' : f > .64 ? 'right' : 'up'); } }; addEventListener('pointerup', end); addEventListener('pointercancel', end);
+  addEventListener('keydown', e => { if (e.repeat) return; const k = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', a: 'left', d: 'right', w: 'up', s: 'down', ' ': 'up' }[e.key]; if ((e.key === 'p' || e.key === 'P' || e.key === 'Escape') && !$('#hud').hidden) { A.init(); ui.cur === 'pause' ? ui.resume() : !ui.cur && ui.pause(); return; } if (k && !ui.cur && !$('#hud').hidden) { e.preventDefault(); A.init(); go(k); } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); if (!ui.cur && !$('#hud').hidden) ui.pause(); A.pauseAll(true); } else { last = performance.now(); if (!paused) A.pauseAll(false); } }); addEventListener('contextmenu', e => e.target === cv && e.preventDefault()); }
+async function boot() { load(); if (matchMedia('(prefers-reduced-motion:reduce)').matches && S.set.calm === undefined) S.set.calm = 1; const i = $('.lbar i'); let got = 0; const TOT = 4.6e6, on = n => { got += n; i.style.width = Math.min(92, 6 + got / TOT * 88) + '%'; };
+  try { r = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance', stencil: false }); } catch { $('#lmsg').textContent = 'הדפדפן הזה לא תומך בתצוגה תלת ממדית. נסו דפדפן מעודכן.'; return; }
+  r.toneMapping = T.NeutralToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; r.info.autoReset = false; scene = new T.Scene(); cam = new T.PerspectiveCamera(60, 1, .3, 900); post = new Post(r);
+  const at = (p, n) => new URL(`${p}models/${n}.txt`, import.meta.url).href, img = new Image(); img.src = new URL('../img/pics.webp', import.meta.url).href;
+  const id = Q.get('w') || WORLDS[STAGES[reached()].world].id, [common, mons, pals] = await Promise.all([loadPack(at('../../', 'common'), on), loadPack(at('../../', 'monsters'), on), loadPack(at('../', 'pals'), on), getPack(id, on), img.decode(), ...['700 40px Fredoka', '600 20px Fredoka'].flatMap(f => [document.fonts.load(f, 'א'), document.fonts.load(f, 'a')])]);
+  const packs = { ...mons, ...pals, _meta: { ...mons._meta, ...pals._meta } };
+  world = new World(r, scene, common); ui = new UI(app); game = new Game({ world, common, packs, atlas: img, camera: cam, scene, post, ui, shells: 16 }); await world.use(id); game.hero.set(S.hero); app.quality(); if (Q.has('t')) setTier(+Q.get('t')); addEventListener('resize', size); input(); window.WD = { game, ui, world, app, r, post, S: () => S, setTier, STAGES, draw, WORLDS };
+  r.compile(scene, cam); const go = () => { ui.home(); draw(.016); last = performance.now(); i.style.width = '100%'; requestAnimationFrame(frame); setTimeout(() => $('#load').classList.add('off'), 150); document.documentElement.dataset.ready = 1; };
+  go(); A.loadVoices('sys'); A.loadVoices('lines'); }
+boot().catch(e => { console.error(e); $('#lmsg').textContent = 'הטעינה נכשלה. רעננו את העמוד ונסו שוב.'; });

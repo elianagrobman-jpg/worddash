@@ -1,0 +1,7 @@
+// The two worlds that only this game has. The other three come from the big game next door.
+import { THEMES } from '../../js/world.js';
+const at = n => new URL(`../models/${n}.txt`, import.meta.url).href;
+THEMES.candy = { url: at('candy'), sky: ['#4fa8f0', '#a9dcff', '#ffd3ea', '#fff3cf'], sun: [.5, .45, -.7], sunr: .06, cloud: .6, cloudc: '#fff4fb', stars: 0, aur: 0, light: '#fff1dc', li: 2.9, env: .72, fogA: '#bfe2ff', fogB: '#ffd6ea', fog: [60, 185], win: .5, winDay: '#ffe6a0', glow: 1.5, rim: '#fff2fa', bloom: .36, sat: 1.14, dust: '#ffd9f0',
+  b: ['b1', 'b2', 'b3', 'b4', 'b5', 'b6'], bx: 10.8, bw: 10.2, near: [['tree', .5, 7], ['tree2', .5, 7.2], ['p1', .45, 6.3], ['p2', .4, 6.2], ['p3', .45, 6.3], ['p4', .3, 6.4], ['p5', .4, 6.7], ['p6', .4, 6.4, 1]], lamp: 20, sky2: [['sky0', 'sky1', 'sky2'], 8, 170, 1.2, -16], trains: ['t1', 't2', 't3'] };
+THEMES.toys = { url: at('toys'), sky: ['#3f8df2', '#8fd0ff', '#fff0c4', '#fff6d8'], sun: [-.5, .5, -.7], sunr: .06, cloud: .55, cloudc: '#ffffff', stars: 0, aur: 0, light: '#fff3dc', li: 2.9, env: .72, fogA: '#b9e0ff', fogB: '#ffeccb', fog: [60, 185], win: .5, winDay: '#bfe6ff', glow: 1.5, rim: '#fff6e6', bloom: .34, sat: 1.12, dust: '#fff3b0',
+  b: ['b1', 'b2', 'b3', 'b4', 'b5', 'b6'], bx: 10.4, bw: 9.8, near: [['tree', .4, 6.6], ['tree2', .4, 6.8], ['p1', .4, 6.8, 1], ['p2', .45, 6.4], ['p3', .45, 6.5], ['p4', .45, 6.5], ['p5', .35, 6.4], ['p6', .4, 6.5, 1]], lamp: 20, sky2: [['sky0', 'sky1', 'sky2'], 9, 170, 1.15, -8], trains: ['t1', 't2', 't3'] };

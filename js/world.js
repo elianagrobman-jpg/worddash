@@ -22,7 +22,7 @@ export class Batch {
   end() { const m = this.m; m.count = this.n; m.visible = this.n > 0; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
 }
 Batch.shadowZ = -50;
-const packs = {}; export const getPack = (id, cb) => packs[id] || (packs[id] = loadPack(`models/${id}.txt`, cb).catch(e => { delete packs[id]; throw e; }));
+const packs = {}; export const getPack = (id, cb) => packs[id] || (packs[id] = loadPack(THEMES[id].url || new URL(`../models/${id}.txt`, import.meta.url).href, cb).catch(e => { delete packs[id]; throw e; }));
 const rnd = s => { let a = s * 2654435761 >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
 export class World {
   constructor(r, scene, common) { this.r = r; this.scene = scene; this.common = common; this.mat = paint({ envMapIntensity: 1 }); this.far = paint({ fogK: .62, curve: 0 }); this.sky = makeSky(); scene.add(this.sky); this.org = 0; this.dist = 190; this.sets = {}; this.sq = 0; this.swayT = 0;

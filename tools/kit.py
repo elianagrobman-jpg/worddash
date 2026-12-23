@@ -154,7 +154,7 @@ class Mesh:
         t=BVHTree.FromPolygons(V,T); key=np.round(np.concatenate([P,N],1)*200).astype(int); _,ix,inv=np.unique(key,axis=0,return_index=True,return_inverse=True); inv=inv.ravel()
         r=np.random.default_rng(1); i=np.arange(rays)+.5; ph=2*math.pi*i*.618034; z=np.sqrt(1-i/rays*.96); D=np.stack([np.cos(ph)*np.sqrt(1-z*z),np.sin(ph)*np.sqrt(1-z*z),z],1); out=np.ones(len(ix))
         for q,k in enumerate(ix):
-            if s.M0[k]==GLOW: continue
+            if s.M0[k]==GLOW or not (N[k]@N[k]>.5): continue
             n=N[k]; a=np.array([1,0,0.]) if abs(n[0])<.8 else np.array([0,1.,0]); u=np.cross(n,a);u/=np.linalg.norm(u);v=np.cross(n,u); o=P[k]+n*.006*max(1,dist); d=D[:,:1]*u+D[:,1:2]*v+D[:,2:]*n; hit=0.
             for w in d:
                 h=t.ray_cast(Vector(o),Vector(w),dist)
